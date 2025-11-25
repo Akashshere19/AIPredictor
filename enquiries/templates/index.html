@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Predict Buyer Intent</title>
+
+    <!-- Correct CSRF meta tag -->
+    <meta name="csrf-token" content="{{ csrf_token }}">
+</head>
+
+<body>
+
+    <h2>Predict Buyer Intent</h2>
+
+    <form id="predictForm">
+        {% csrf_token %}
+        
+        <label>Age: <input name="age" type="number"></label><br/><br/>
+        <label>Income: <input name="income" type="number"></label><br/><br/>
+        <label>City: <input name="city" required></label><br/><br/>
+
+        <label>Property Type:
+            <select name="property_type">
+                <option value="flat">flat</option>
+                <option value="villa">villa</option>
+                <option value="plot">plot</option>
+            </select>
+        </label><br/><br/>
+
+        <label>Budget: <input name="budget" type="number"></label><br/><br/>
+        <label>Follow ups: <input name="follow_up" type="number" value="0"></label><br/><br/>
+
+        <label>Site visited:
+            <input name="site_visited" type="checkbox">
+        </label><br/><br/>
+
+        <button type="button" onclick="submitForm()">Predict</button>
+    </form>
+
+    <pre id="result"></pre>
+
+<script>
+
+async function submitForm() {
+    const form = document.getElementById('predictForm');
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    // Fix numeric conversions
+    ['age','income','budget','follow_ups'].forEach(k => {
+        if (data[k] !== "") data[k] = Number(data[k]);
+        else delete data[k];
+    });
+
+    // Checkbox
+    data.site_visited = form.site_visited.checked;
+
+    // Read CSRF token correctly
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+    const res = await fetch('/api/predict/', {
+        method: 'POST',
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify(data)
+    });
+
+    const json = await res.json();
+    document.getElementById("result").innerText = JSON.stringify(json, null, 2);
+}
+
+</script>
+
+</body>
+</html>
